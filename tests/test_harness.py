@@ -112,6 +112,7 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout), {"AC": 1, "CG": 1, "GT": 1})
         dna.write_text('ACNT')
         result = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True)
+        print(result.returncode)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('uppercase', result.stderr)
 
