@@ -21,5 +21,7 @@ def count_kmers(text: str, k: int) -> dict[str, int]:
             kmers[kmer] += 1
 
     return kmers
+
+
     # TODO: Implement your counting algorithm here. You may add modules in src/.
     raise NotImplementedError("Implement count_kmers")

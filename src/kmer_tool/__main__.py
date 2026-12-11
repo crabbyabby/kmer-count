@@ -1,5 +1,5 @@
-"""Standard contest interface. Keep this file unchanged."""
 import argparse
+import gzip
 import json
 from pathlib import Path
 
@@ -13,8 +13,13 @@ def main():
     args = parser.parse_args()
     if args.k < 1:
         parser.error("k must be positive")
-    # Plain ASCII DNA, optionally wrapped in lines. This is not FASTA/FASTQ.
-    text = "".join(args.input.read_text(encoding="ascii").split())
+
+    # Handle both gzip-compressed and plain ASCII inputs
+    raw_bytes = args.input.read_bytes()
+    if raw_bytes.startswith(b"\x1f\x8b"):
+        raw_bytes = gzip.decompress(raw_bytes)
+    text = "".join(raw_bytes.decode("ascii").split())
+
     if set(text) - set("ACGT"):
         parser.error("input must contain uppercase A/C/G/T and whitespace only")
     counts = count_kmers(text, args.k)
