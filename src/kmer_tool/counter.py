@@ -6,17 +6,10 @@ def count_kmers(text: str, k: int, kmers: dict) -> dict[str, int]:
     Reverse complements are counted separately.
     """
 
-    if len(text) < k:
-        return kmers
-
     # check for off by one error
     for i in range(len(text) - k + 1): 
         kmer = text[i:i+k]
-
-        if kmer not in kmers:
-            kmers[kmer] = 1
-        else:
-            kmers[kmer] += 1
+        kmers[kmer] = kmers.get(kmer, 0) + 1
 
     return kmers
 
