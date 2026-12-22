@@ -1,8 +1,13 @@
+import os
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 def _count(chunk: str, k: int) -> Counter:
-    return Counter(chunk[i:i+k] for i in range(len(chunk) - k + 1))
+    kmers = {}
+    for i in range(len(chunk) - k + 1):
+        kmer = chunk[i:i+k]
+        kmers[kmer] = kmers.get(kmer, 0) + 1
+    return kmers
 
 def count_kmers(text: str, k: int, kmers: dict) -> dict[str, int]:
     """Count overlapping, case-sensitive k-mers in uppercase DNA text.
@@ -11,20 +16,25 @@ def count_kmers(text: str, k: int, kmers: dict) -> dict[str, int]:
     dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T input.
     Reverse complements are counted separately.
     """
-        
-    workers = 4
+
     n = len(text) - k + 1
     if n <= 0:
         return {}
     
-    size = -(-n//workers)
-    chunks = [text[s:s+size+k-1] for s in range(0, n, size)]
+    workers = min(4, os.cpu_count() or 1)
+    if n < 500_000 or workers == 1:   # starting guess; tune by timing
+        return _count(text, k)
+    
+    step = -(-n // workers)
+    chunks = [text[s:s+step+k-1] for s in range(0, n, step)]
 
-    total = Counter()
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for part in pool.map(_count, chunks, [k] * len(chunks)):
-            total.update(part)
-    return dict(total)
+        parts = pool.map(_count, chunks, [k] * len(chunks))
+        total = next(parts)
+        for part in parts:
+            for kmer, c in part.items():
+                total[kmer] = total.get(kmer, 0) + c
+    return total
 
 
     # # check for off by one error
